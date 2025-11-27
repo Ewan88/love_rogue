@@ -39,6 +39,7 @@ end
 
 function love.update(dt)
     timeSinceLastMove = timeSinceLastMove + dt
+    game:update(dt)
 end
 
 function love.keypressed(key)
@@ -68,6 +69,37 @@ end
 
 function love.mousemoved(x, y)
     game.input:updateMouse(x, y, constants.TILE_SIZE, offsetX, offsetY, scaleX, scaleY, game.camera)
+    
+    -- Pan camera when in targeting mode and cursor near screen edge
+    if game.input:isTargeting() then
+        local screenWidth = constants.VIEWPORT_WIDTH * constants.TILE_SIZE
+        local screenHeight = constants.VIEWPORT_HEIGHT * constants.TILE_SIZE
+        local worldX = (x - offsetX) / scaleX
+        local worldY = (y - offsetY) / scaleY
+        
+        local panMargin = 32  -- pixels from edge to start panning
+        local panSpeed = 2  -- tiles to pan
+        
+        local camX, camY = game.camera:getOffset()
+        local newCamX, newCamY = camX, camY
+        
+        if worldX < panMargin then
+            newCamX = math.max(0, camX - panSpeed)
+        elseif worldX > screenWidth - panMargin then
+            newCamX = math.min(constants.DUNGEON_WIDTH - constants.VIEWPORT_WIDTH, camX + panSpeed)
+        end
+        
+        if worldY < panMargin then
+            newCamY = math.max(0, camY - panSpeed)
+        elseif worldY > screenHeight - panMargin then
+            newCamY = math.min(constants.DUNGEON_HEIGHT - constants.VIEWPORT_HEIGHT, camY + panSpeed)
+        end
+        
+        if newCamX ~= camX or newCamY ~= camY then
+            game.camera.x = newCamX
+            game.camera.y = newCamY
+        end
+    end
 end
 
 function love.mousepressed(x, y, button)
@@ -77,8 +109,11 @@ function love.mousepressed(x, y, button)
 end
 
 function love.draw()
-    -- Update camera to follow player
-    if not game.input:isTargeting() then
+    -- Update camera to follow player or cursor
+    if game.input:isTargeting() then
+        -- Camera controlled by mouse movement, don't center on player
+    else
+        -- Normal mode: center camera on player
         game.camera:centerOnPlayer(game.player.x, game.player.y)
     end
     
@@ -105,10 +140,8 @@ function love.draw()
     if game.input:isTargeting() then
         local hoverX, hoverY = game.input:getHoverTile()
         if hoverX and hoverY then
-            local dx = hoverX - game.player.x
-            local dy = hoverY - game.player.y
-            local distance = math.sqrt(dx * dx + dy * dy)
-            local isValid = distance <= 1.5 and game.fov:isVisible(hoverX, hoverY)
+            -- Valid if tile is walkable and explored
+            local isValid = game.dungeon:isWalkable(hoverX, hoverY) and game.fov:isExplored(hoverX, hoverY)
             Renderer.drawTargetHighlight(hoverX, hoverY, isValid, game.camera)
         end
     end

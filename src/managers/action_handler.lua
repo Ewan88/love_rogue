@@ -92,19 +92,33 @@ end
 
 function ActionHandler:fullHeal()
     if self.game.player.hp < self.game.player.maxHp then
-        local healed = self.game.player.maxHp - self.game.player.hp
-        self.game.player.hp = self.game.player.maxHp
-        self.game.messageSystem:add("You rest deeply and recover " .. healed .. " HP.")
-        
-        for i = 1, 10 do
-            self.game.turnManager:executeEnemyTurns(function()
-                self.game:onPlayerDeath()
-            end)
-            if self.game.gameOver then break end
-        end
+        self.game.messageSystem:add("You begin resting...")
+        self.game.autoAction:startAutoRest()
     else
         self.game.messageSystem:add("You are already at full health.")
     end
+end
+
+function ActionHandler:autoMoveToTarget(targetX, targetY)
+    local Pathfinding = require("src.systems.pathfinding")
+    local path = Pathfinding.findPath(
+        self.game.player.x, self.game.player.y,
+        targetX, targetY,
+        self.game.dungeon,
+        self.game.entityManager
+    )
+    
+    if not path then
+        self.game.messageSystem:add("No path to that location.")
+        return false
+    end
+    
+    if #path == 0 then
+        self.game.messageSystem:add("You are already there.")
+        return false
+    end
+    
+    return self.game.autoAction:startAutoMove(path)
 end
 
 return ActionHandler

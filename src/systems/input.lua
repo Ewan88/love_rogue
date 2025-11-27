@@ -14,8 +14,8 @@ end
 
 function Input:startTargeting(playerX, playerY)
     self.mode = "targeting"
-    -- Snap cursor adjacent to player
-    self.mouseX = playerX + 1
+    -- Initialize cursor at player position (will be updated by mouse immediately)
+    self.mouseX = playerX
     self.mouseY = playerY
 end
 

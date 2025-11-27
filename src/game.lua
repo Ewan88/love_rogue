@@ -13,6 +13,7 @@ local EntityManager = require("src.managers.entity_manager")
 local TurnManager = require("src.managers.turn_manager")
 local ActionHandler = require("src.managers.action_handler")
 local FloorTransition = require("src.managers.floor_transition")
+local AutoAction = require("src.systems.auto_action")
 
 local Game = {}
 Game.__index = Game
@@ -30,6 +31,7 @@ function Game.new()
     self.floorSystem = FloorSystem.new()
     self.turnManager = nil
     self.actionHandler = nil
+    self.autoAction = nil
     self.gameOver = false
     self.victory = false
     
@@ -66,6 +68,7 @@ function Game:reset()
     -- Initialize managers
     self.turnManager = TurnManager.new(self.player, self.entityManager, self.dungeon, self.messageSystem)
     self.actionHandler = ActionHandler.new(self)
+    self.autoAction = AutoAction.new(self)
     
     -- Reset state
     self.gameOver = false
@@ -78,6 +81,12 @@ function Game:reset()
     
     -- Center camera on player
     self.camera:centerOnPlayer(self.player.x, self.player.y)
+end
+
+function Game:update(dt)
+    if self.autoAction then
+        self.autoAction:update(dt)
+    end
 end
 
 function Game:loadFloor()
@@ -155,12 +164,16 @@ function Game:handleInput(key)
     
     -- Movement
     if key == "up" or key == "w" then
+        if self.autoAction:isActive() then self.autoAction:cancel() end
         self.actionHandler:movePlayer(0, -1)
     elseif key == "down" or key == "s" then
+        if self.autoAction:isActive() then self.autoAction:cancel() end
         self.actionHandler:movePlayer(0, 1)
     elseif key == "left" or key == "a" then
+        if self.autoAction:isActive() then self.autoAction:cancel() end
         self.actionHandler:movePlayer(-1, 0)
     elseif key == "right" or key == "d" then
+        if self.autoAction:isActive() then self.autoAction:cancel() end
         self.actionHandler:movePlayer(1, 0)
     elseif key == "space" then
         self.actionHandler:wait()
@@ -178,7 +191,18 @@ function Game:handleMouseClick()
         if self.input:confirmTarget() then
             local targetX, targetY = self.input:getTarget()
             if not self.gameOver and not self.victory then
-                self.actionHandler:moveToTarget(targetX, targetY)
+                -- Check if target is adjacent
+                local dx = targetX - self.player.x
+                local dy = targetY - self.player.y
+                local distance = math.sqrt(dx * dx + dy * dy)
+                
+                if distance <= 1.5 then
+                    -- Adjacent move/attack
+                    self.actionHandler:moveToTarget(targetX, targetY)
+                else
+                    -- Auto-move to distant target
+                    self.actionHandler:autoMoveToTarget(targetX, targetY)
+                end
             end
             self.input:clearTarget()
         end
