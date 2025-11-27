@@ -12,6 +12,7 @@ function Enemy.new(x, y, template)
     self.char = template.char
     self.name = template.name
     self.color = template.color
+    self.xpReward = template.xpReward or (template.hp * 10)  -- XP based on difficulty
     return self
 end
 

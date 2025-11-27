@@ -14,10 +14,10 @@ constants.TILE_FLOOR = 1
 
 -- Enemy type definitions
 constants.ENEMY_TYPES = {
-    {name = "Rat", char = 'r', hp = 3, attack = 1, color = {0.6, 0.4, 0.2}},
-    {name = "Goblin", char = 'g', hp = 5, attack = 2, color = {0.4, 0.7, 0.3}},
-    {name = "Orc", char = 'o', hp = 8, attack = 3, color = {0.8, 0.3, 0.3}},
-    {name = "Troll", char = 'T', hp = 12, attack = 4, color = {0.5, 0.2, 0.5}}
+    {name = "Rat", char = 'r', hp = 3, attack = 1, color = {0.6, 0.4, 0.2}, xpReward = 25},
+    {name = "Goblin", char = 'g', hp = 5, attack = 2, color = {0.4, 0.7, 0.3}, xpReward = 50},
+    {name = "Orc", char = 'o', hp = 8, attack = 3, color = {0.8, 0.3, 0.3}, xpReward = 100},
+    {name = "Troll", char = 'T', hp = 12, attack = 4, color = {0.5, 0.2, 0.5}, xpReward = 200}
 }
 
 -- Player defaults

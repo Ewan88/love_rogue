@@ -8,6 +8,8 @@ function Dungeon.new()
     local self = setmetatable({}, Dungeon)
     self.tiles = {}
     self.rooms = {}
+    self.stairsDown = nil
+    self.stairsUp = nil
     self:generate()
     return self
 end

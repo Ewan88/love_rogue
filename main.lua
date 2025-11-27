@@ -67,6 +67,9 @@ function love.draw()
     -- Draw dungeon with FOV
     Renderer.drawDungeon(game.dungeon, game.fov)
     
+    -- Draw stairs
+    Renderer.drawStairs(game.dungeon, game.fov)
+    
     -- Draw enemies (only visible ones)
     for _, enemy in ipairs(game:getEnemies()) do
         Renderer.drawEntity(enemy, game.fov)
@@ -93,7 +96,9 @@ function love.draw()
         game.entityManager:getCount(), 
         game.gameOver, 
         game.victory, 
-        game.messageSystem:getAll()
+        game.messageSystem:getAll(),
+        game.xpSystem,
+        game.floorSystem:getFloorNumber()
     )
     
     love.graphics.pop()

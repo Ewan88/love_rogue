@@ -65,10 +65,16 @@ function ActionHandler:attackEnemy(enemy)
     
     if killed then
         self.game.messageSystem:add("You killed " .. enemy.name .. "!")
+        
+        -- Award XP
+        local xpGained = enemy.xpReward
+        self.game.messageSystem:add("You gain " .. xpGained .. " XP!")
+        self.game:gainXP(xpGained)
+        
         self.game.entityManager:removeEnemy(enemy)
         
         if self.game.entityManager:getCount() == 0 then
-            self.game:onVictory()
+            self.game.messageSystem:add("Floor cleared! Find the stairs to descend.")
         end
     end
 end

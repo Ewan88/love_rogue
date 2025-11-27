@@ -41,6 +41,34 @@ function Renderer.drawDungeon(dungeon, fov)
     end
 end
 
+function Renderer.drawStairs(dungeon, fov)
+    -- Draw stairs down
+    if dungeon.stairsDown then
+        local x = dungeon.stairsDown.x
+        local y = dungeon.stairsDown.y
+        if not fov or fov:isVisible(x, y) then
+            love.graphics.setColor(1, 1, 0)
+            love.graphics.print('>', (x - 1) * constants.TILE_SIZE + 4, (y - 1) * constants.TILE_SIZE + 2)
+        elseif fov:isExplored(x, y) then
+            love.graphics.setColor(0.5, 0.5, 0.2)
+            love.graphics.print('>', (x - 1) * constants.TILE_SIZE + 4, (y - 1) * constants.TILE_SIZE + 2)
+        end
+    end
+    
+    -- Draw stairs up
+    if dungeon.stairsUp then
+        local x = dungeon.stairsUp.x
+        local y = dungeon.stairsUp.y
+        if not fov or fov:isVisible(x, y) then
+            love.graphics.setColor(0.7, 0.7, 1)
+            love.graphics.print('<', (x - 1) * constants.TILE_SIZE + 4, (y - 1) * constants.TILE_SIZE + 2)
+        elseif fov:isExplored(x, y) then
+            love.graphics.setColor(0.3, 0.3, 0.5)
+            love.graphics.print('<', (x - 1) * constants.TILE_SIZE + 4, (y - 1) * constants.TILE_SIZE + 2)
+        end
+    end
+end
+
 function Renderer.drawEntity(entity, fov)
     -- Only draw if visible or it's the player (always visible to self)
     if fov and not fov:isVisible(entity.x, entity.y) then
@@ -52,13 +80,37 @@ function Renderer.drawEntity(entity, fov)
         (entity.y - 1) * constants.TILE_SIZE + 2)
 end
 
-function Renderer.drawUI(player, enemyCount, gameOver, victory, messages)
+function Renderer.drawUI(player, enemyCount, gameOver, victory, messages, xpSystem, floorNumber)
     local uiY = constants.DUNGEON_HEIGHT * constants.TILE_SIZE + 10
     
     -- Stats
     love.graphics.setColor(1, 1, 1)
     love.graphics.print("HP: " .. player.hp .. "/" .. player.maxHp, 10, uiY)
-    love.graphics.print("Enemies: " .. enemyCount, 150, uiY)
+    love.graphics.print("Floor: " .. floorNumber, 150, uiY)
+    love.graphics.print("Enemies: " .. enemyCount, 250, uiY)
+    
+    -- XP bar
+    if xpSystem then
+        local xpText = "Lvl " .. xpSystem:getLevel() .. " - XP: " .. xpSystem:getXP() .. "/" .. xpSystem:getXPToNext()
+        love.graphics.print(xpText, 350, uiY)
+        
+        -- XP progress bar
+        local barX = 350
+        local barY = uiY + 15
+        local barWidth = 150
+        local barHeight = 8
+        
+        love.graphics.setColor(0.3, 0.3, 0.3)
+        love.graphics.rectangle("fill", barX, barY, barWidth, barHeight)
+        
+        love.graphics.setColor(0.2, 0.8, 0.2)
+        love.graphics.rectangle("fill", barX, barY, barWidth * xpSystem:getProgress(), barHeight)
+        
+        love.graphics.setColor(0.6, 0.6, 0.6)
+        love.graphics.rectangle("line", barX, barY, barWidth, barHeight)
+    end
+    
+    love.graphics.setColor(1, 1, 1)
     
     -- Game state
     if gameOver then
