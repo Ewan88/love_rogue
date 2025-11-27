@@ -3,6 +3,10 @@ local constants = require("src.constants")
 
 local WorldRenderer = {}
 
+local function worldToScreen(x, y, camX, camY)
+    return (x - camX - 1) * constants.TILE_SIZE, (y - camY - 1) * constants.TILE_SIZE
+end
+
 function WorldRenderer.drawDungeon(dungeon, fov, camera)
     local camX, camY = camera:getOffset()
     
@@ -29,8 +33,7 @@ function WorldRenderer.drawVisibleTile(x, y, tileType, camX, camY)
     else
         love.graphics.setColor(0.15, 0.15, 0.15)
     end
-    local screenX = (x - camX - 1) * constants.TILE_SIZE
-    local screenY = (y - camY - 1) * constants.TILE_SIZE
+    local screenX, screenY = worldToScreen(x, y, camX, camY)
     love.graphics.rectangle("fill", screenX, screenY, constants.TILE_SIZE, constants.TILE_SIZE)
 end
 
@@ -40,15 +43,13 @@ function WorldRenderer.drawExploredTile(x, y, tileType, camX, camY)
     else
         love.graphics.setColor(0.08, 0.08, 0.08)
     end
-    local screenX = (x - camX - 1) * constants.TILE_SIZE
-    local screenY = (y - camY - 1) * constants.TILE_SIZE
+    local screenX, screenY = worldToScreen(x, y, camX, camY)
     love.graphics.rectangle("fill", screenX, screenY, constants.TILE_SIZE, constants.TILE_SIZE)
 end
 
 function WorldRenderer.drawUnexploredTile(x, y, camX, camY)
     love.graphics.setColor(0, 0, 0)
-    local screenX = (x - camX - 1) * constants.TILE_SIZE
-    local screenY = (y - camY - 1) * constants.TILE_SIZE
+    local screenX, screenY = worldToScreen(x, y, camX, camY)
     love.graphics.rectangle("fill", screenX, screenY, constants.TILE_SIZE, constants.TILE_SIZE)
 end
 
@@ -74,9 +75,8 @@ function WorldRenderer.drawStair(x, y, char, visibleColor, exploredColor, fov, c
     end
     
     local camX, camY = camera:getOffset()
-    local screenX = (x - camX - 1) * constants.TILE_SIZE + 4
-    local screenY = (y - camY - 1) * constants.TILE_SIZE + 2
-    love.graphics.print(char, screenX, screenY)
+    local screenX, screenY = worldToScreen(x, y, camX, camY)
+    love.graphics.print(char, screenX + 4, screenY + 2)
 end
 
 function WorldRenderer.drawEntity(entity, fov, camera)
@@ -85,11 +85,10 @@ function WorldRenderer.drawEntity(entity, fov, camera)
     end
     
     local camX, camY = camera:getOffset()
-    local screenX = (entity.x - camX - 1) * constants.TILE_SIZE + 4
-    local screenY = (entity.y - camY - 1) * constants.TILE_SIZE + 2
+    local screenX, screenY = worldToScreen(entity.x, entity.y, camX, camY)
     
     love.graphics.setColor(entity.color)
-    love.graphics.print(entity.char, screenX, screenY)
+    love.graphics.print(entity.char, screenX + 4, screenY + 2)
 end
 
 function WorldRenderer.drawTargetHighlight(x, y, isValid, camera)
@@ -99,8 +98,7 @@ function WorldRenderer.drawTargetHighlight(x, y, isValid, camera)
     local lineColor = isValid and {0.4, 1, 0.4, 0.8} or {1, 0.4, 0.4, 0.8}
     
     local camX, camY = camera:getOffset()
-    local screenX = (x - camX - 1) * constants.TILE_SIZE
-    local screenY = (y - camY - 1) * constants.TILE_SIZE
+    local screenX, screenY = worldToScreen(x, y, camX, camY)
     
     love.graphics.setColor(fillColor)
     love.graphics.rectangle("fill", screenX, screenY, constants.TILE_SIZE, constants.TILE_SIZE)

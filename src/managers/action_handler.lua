@@ -1,6 +1,7 @@
 -- Action Handler
 local settings = require("src.settings")
 local Combat = require("src.systems.combat")
+local Pathfinding = require("src.systems.pathfinding")
 
 local ActionHandler = {}
 ActionHandler.__index = ActionHandler
@@ -11,20 +12,33 @@ function ActionHandler.new(game)
     return self
 end
 
+-- Common movement execution logic
+local function executeMove(game, targetX, targetY)
+    local enemy = game.entityManager:isEnemyAt(targetX, targetY)
+    if enemy then
+        -- Attack handled by caller
+        return "attack", enemy
+    elseif game.dungeon:isWalkable(targetX, targetY) then
+        game.player.x = targetX
+        game.player.y = targetY
+        game.fov:compute(game.player.x, game.player.y, settings.FOV_RADIUS, game.dungeon)
+        return "move", nil
+    else
+        return "blocked", nil
+    end
+end
+
 function ActionHandler:movePlayer(dx, dy)
     local newX = self.game.player.x + dx
     local newY = self.game.player.y + dy
     
-    local enemy = self.game.entityManager:isEnemyAt(newX, newY)
-    if enemy then
+    local action, enemy = executeMove(self.game, newX, newY)
+    
+    if action == "attack" then
         self:attackEnemy(enemy)
-        self.game.turnManager:executeEnemyTurns(function()
-            self.game:onPlayerDeath()
-        end)
-    elseif self.game.dungeon:isWalkable(newX, newY) then
-        self.game.player.x = newX
-        self.game.player.y = newY
-        self.game.fov:compute(self.game.player.x, self.game.player.y, settings.FOV_RADIUS, self.game.dungeon)
+    end
+    
+    if action == "attack" or action == "move" then
         self.game.turnManager:executeEnemyTurns(function()
             self.game:onPlayerDeath()
         end)
@@ -41,21 +55,18 @@ function ActionHandler:moveToTarget(targetX, targetY)
         return
     end
     
-    local enemy = self.game.entityManager:isEnemyAt(targetX, targetY)
-    if enemy then
+    local action, enemy = executeMove(self.game, targetX, targetY)
+    
+    if action == "attack" then
         self:attackEnemy(enemy)
-        self.game.turnManager:executeEnemyTurns(function()
-            self.game:onPlayerDeath()
-        end)
-    elseif self.game.dungeon:isWalkable(targetX, targetY) then
-        self.game.player.x = targetX
-        self.game.player.y = targetY
-        self.game.fov:compute(self.game.player.x, self.game.player.y, settings.FOV_RADIUS, self.game.dungeon)
-        self.game.turnManager:executeEnemyTurns(function()
-            self.game:onPlayerDeath()
-        end)
-    else
+    elseif action == "blocked" then
         self.game.messageSystem:add("You cannot move there.")
+    end
+    
+    if action == "attack" or action == "move" then
+        self.game.turnManager:executeEnemyTurns(function()
+            self.game:onPlayerDeath()
+        end)
     end
 end
 
@@ -100,7 +111,6 @@ function ActionHandler:fullHeal()
 end
 
 function ActionHandler:autoMoveToTarget(targetX, targetY)
-    local Pathfinding = require("src.systems.pathfinding")
     local path = Pathfinding.findPath(
         self.game.player.x, self.game.player.y,
         targetX, targetY,

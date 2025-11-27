@@ -1,6 +1,8 @@
 -- Auto-action System
 -- Handles automated movement and resting with interruption logic
 
+local settings = require("src.settings")
+
 local AutoAction = {}
 AutoAction.__index = AutoAction
 
@@ -150,7 +152,7 @@ function AutoAction:executeMove()
     -- Move to next position
     self.game.player.x = nextPos.x
     self.game.player.y = nextPos.y
-    self.game.fov:compute(self.game.player.x, self.game.player.y, require("src.settings").FOV_RADIUS, self.game.dungeon)
+    self.game.fov:compute(self.game.player.x, self.game.player.y, settings.FOV_RADIUS, self.game.dungeon)
     
     self.pathIndex = self.pathIndex + 1
     
@@ -172,7 +174,6 @@ function AutoAction:executeRest()
         return
     end
     
-    local settings = require("src.settings")
     if settings.HEAL_ON_WAIT then
         self.game.player.hp = math.min(self.game.player.hp + settings.HEAL_AMOUNT, self.game.player.maxHp)
     end

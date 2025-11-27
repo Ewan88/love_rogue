@@ -1,4 +1,5 @@
 -- Floor Transition Handler
+local constants = require("src.constants")
 local settings = require("src.settings")
 local FOV = require("src.systems.fov")
 local TurnManager = require("src.managers.turn_manager")
@@ -6,70 +7,50 @@ local TurnManager = require("src.managers.turn_manager")
 local FloorTransition = {}
 
 function FloorTransition.descendStairs(game)
-    if not game.dungeon.stairsDown then
-        game.messageSystem:add("There are no stairs down here.")
-        return false
-    end
-    
-    if game.player.x ~= game.dungeon.stairsDown.x or game.player.y ~= game.dungeon.stairsDown.y then
-        game.messageSystem:add("You need to stand on the stairs.")
-        return false
-    end
-    
-    -- Find enemies that will follow player through stairs
-    local followingEnemies = FloorTransition.getNearbyEnemies(game.entityManager:getEnemies(), game.dungeon.stairsDown, 5)
-    
-    -- Save current floor state (without following enemies)
-    local remainingEnemies = FloorTransition.excludeEnemies(game.entityManager:getEnemies(), followingEnemies)
-    game.floorSystem:saveFloorEnemies(remainingEnemies)
-    game.floorSystem:saveFOVState(game.fov)
-    
-    if not game.floorSystem:goDown() then
-        return false
-    end
-    
-    if #followingEnemies > 0 then
-        game.messageSystem:add("You descend to floor " .. game.floorSystem:getFloorNumber() .. ". Enemies follow!")
-    else
-        game.messageSystem:add("You descend to floor " .. game.floorSystem:getFloorNumber() .. ".")
-    end
-    
-    -- Setup new floor
-    FloorTransition.setupFloor(game, true, followingEnemies)
-    return true
+    return FloorTransition.transitionStairs(game, true)
 end
 
 function FloorTransition.ascendStairs(game)
-    if not game.dungeon.stairsUp then
-        game.messageSystem:add("There are no stairs up here.")
+    return FloorTransition.transitionStairs(game, false)
+end
+
+function FloorTransition.transitionStairs(game, isDescending)
+    local stairs = isDescending and game.dungeon.stairsDown or game.dungeon.stairsUp
+    local direction = isDescending and "down" or "up"
+    
+    if not stairs then
+        game.messageSystem:add("There are no stairs " .. direction .. " here.")
         return false
     end
     
-    if game.player.x ~= game.dungeon.stairsUp.x or game.player.y ~= game.dungeon.stairsUp.y then
+    if game.player.x ~= stairs.x or game.player.y ~= stairs.y then
         game.messageSystem:add("You need to stand on the stairs.")
         return false
     end
     
     -- Find enemies that will follow player through stairs
-    local followingEnemies = FloorTransition.getNearbyEnemies(game.entityManager:getEnemies(), game.dungeon.stairsUp, 5)
+    local followingEnemies = FloorTransition.getNearbyEnemies(game.entityManager:getEnemies(), stairs, 5)
     
     -- Save current floor state (without following enemies)
     local remainingEnemies = FloorTransition.excludeEnemies(game.entityManager:getEnemies(), followingEnemies)
     game.floorSystem:saveFloorEnemies(remainingEnemies)
     game.floorSystem:saveFOVState(game.fov)
     
-    if not game.floorSystem:goUp() then
+    local success = isDescending and game.floorSystem:goDown() or game.floorSystem:goUp()
+    if not success then
         return false
     end
     
+    local message = "You " .. (isDescending and "descend" or "ascend") .. " to floor " .. game.floorSystem:getFloorNumber()
     if #followingEnemies > 0 then
-        game.messageSystem:add("You ascend to floor " .. game.floorSystem:getFloorNumber() .. ". Enemies follow!")
+        message = message .. ". Enemies follow!"
     else
-        game.messageSystem:add("You ascend to floor " .. game.floorSystem:getFloorNumber() .. ".")
+        message = message .. "."
     end
+    game.messageSystem:add(message)
     
     -- Setup new floor
-    FloorTransition.setupFloor(game, false, followingEnemies)
+    FloorTransition.setupFloor(game, isDescending, followingEnemies)
     return true
 end
 
@@ -77,7 +58,7 @@ function FloorTransition.setupFloor(game, descending, followingEnemies)
     followingEnemies = followingEnemies or {}
     
     -- Reset FOV for new floor
-    game.fov = FOV.new(require("src.constants").DUNGEON_WIDTH, require("src.constants").DUNGEON_HEIGHT)
+    game.fov = FOV.new(constants.DUNGEON_WIDTH, constants.DUNGEON_HEIGHT)
     
     -- Get new dungeon
     game.dungeon = game.floorSystem:getCurrentDungeon()
