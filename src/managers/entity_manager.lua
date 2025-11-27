@@ -60,4 +60,8 @@ function EntityManager:clear()
     self.enemies = {}
 end
 
+function EntityManager:addEnemy(enemy)
+    table.insert(self.enemies, enemy)
+end
+
 return EntityManager

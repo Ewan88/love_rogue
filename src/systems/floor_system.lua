@@ -11,6 +11,7 @@ function FloorSystem.new()
     self.maxFloorReached = 1
     self.dungeons = {}
     self.floorEnemies = {}  -- Store enemies per floor
+    self.floorFOV = {}  -- Store FOV exploration state per floor
     return self
 end
 
@@ -110,6 +111,7 @@ function FloorSystem:reset()
     self.maxFloorReached = 1
     self.dungeons = {}
     self.floorEnemies = {}
+    self.floorFOV = {}
 end
 
 function FloorSystem:saveFloorEnemies(enemies)
@@ -137,6 +139,27 @@ end
 
 function FloorSystem:getStoredEnemies()
     return self.floorEnemies[self.currentFloor]
+end
+
+function FloorSystem:saveFOVState(fov)
+    -- Deep copy the explored tiles
+    self.floorFOV[self.currentFloor] = {}
+    for y = 1, fov.height do
+        self.floorFOV[self.currentFloor][y] = {}
+        for x = 1, fov.width do
+            self.floorFOV[self.currentFloor][y][x] = fov.explored[y][x]
+        end
+    end
+end
+
+function FloorSystem:restoreFOVState(fov)
+    if self.floorFOV[self.currentFloor] then
+        for y = 1, fov.height do
+            for x = 1, fov.width do
+                fov.explored[y][x] = self.floorFOV[self.currentFloor][y][x]
+            end
+        end
+    end
 end
 
 return FloorSystem

@@ -11,6 +11,7 @@ local FloorSystem = require("src.systems.floor_system")
 local EntityManager = require("src.managers.entity_manager")
 local TurnManager = require("src.managers.turn_manager")
 local ActionHandler = require("src.managers.action_handler")
+local FloorTransition = require("src.managers.floor_transition")
 
 local Game = {}
 Game.__index = Game
@@ -43,17 +44,22 @@ function Game:reset()
     -- Initialize FOV
     self.fov = FOV.new(constants.DUNGEON_WIDTH, constants.DUNGEON_HEIGHT)
     
-    -- Create player
+    -- Create player with temporary position
     self.player = Player.new(0, 0)
     self.xpSystem = XPSystem.new(self.player)
     
-    -- Load first floor
-    self:loadFloor()
+    -- Get first floor dungeon
+    self.dungeon = self.floorSystem:getCurrentDungeon()
     
     -- Place player in first room on floor 1
     local firstRoom = self.dungeon:getFirstRoom()
     self.player.x = math.floor(firstRoom.x + firstRoom.w / 2)
     self.player.y = math.floor(firstRoom.y + firstRoom.h / 2)
+    
+    -- Now spawn enemies (player position is set)
+    local enemyCount = self.floorSystem:getEnemyCountForFloor()
+    local enemyTypes = self.floorSystem:getEnemyTypesForFloor()
+    self.entityManager:spawnEnemies(self.dungeon, self.player.x, self.player.y, enemyCount, enemyTypes)
     
     -- Initialize managers
     self.turnManager = TurnManager.new(self.player, self.entityManager, self.dungeon, self.messageSystem)
@@ -65,7 +71,7 @@ function Game:reset()
     self.messageSystem:clear()
     self.messageSystem:add("Welcome to the dungeon! Descend and become stronger.")
     
-    -- Compute initial FOV
+    -- Compute initial FOV (must be last, after player position is set)
     self.fov:compute(self.player.x, self.player.y, settings.FOV_RADIUS, self.dungeon)
 end
 
@@ -86,14 +92,10 @@ function Game:loadFloor()
         end
     else
         -- First time on this floor - spawn new enemies
+        -- Note: player position must be set before calling this
         local enemyCount = self.floorSystem:getEnemyCountForFloor()
         local enemyTypes = self.floorSystem:getEnemyTypesForFloor()
         self.entityManager:spawnEnemies(self.dungeon, self.player.x, self.player.y, enemyCount, enemyTypes)
-    end
-    
-    -- Update FOV
-    if self.fov then
-        self.fov:compute(self.player.x, self.player.y, settings.FOV_RADIUS, self.dungeon)
     end
 end
 
@@ -108,75 +110,11 @@ function Game:onVictory()
 end
 
 function Game:descendStairs()
-    if not self.dungeon.stairsDown then
-        self.messageSystem:add("There are no stairs down here.")
-        return
-    end
-    
-    if self.player.x == self.dungeon.stairsDown.x and self.player.y == self.dungeon.stairsDown.y then
-        -- Save current floor state
-        self.floorSystem:saveFloorEnemies(self.entityManager:getEnemies())
-        
-        if self.floorSystem:goDown() then
-            self.messageSystem:add("You descend to floor " .. self.floorSystem:getFloorNumber() .. ".")
-            
-            -- Reset FOV for new floor
-            self.fov = FOV.new(constants.DUNGEON_WIDTH, constants.DUNGEON_HEIGHT)
-            
-            self:loadFloor()
-            
-            -- Spawn at stairs up on the new floor
-            if self.dungeon.stairsUp then
-                self.player.x = self.dungeon.stairsUp.x
-                self.player.y = self.dungeon.stairsUp.y
-            else
-                local firstRoom = self.dungeon:getFirstRoom()
-                self.player.x = math.floor(firstRoom.x + firstRoom.w / 2)
-                self.player.y = math.floor(firstRoom.y + firstRoom.h / 2)
-            end
-            
-            self.fov:compute(self.player.x, self.player.y, settings.FOV_RADIUS, self.dungeon)
-            self.turnManager = TurnManager.new(self.player, self.entityManager, self.dungeon, self.messageSystem)
-        end
-    else
-        self.messageSystem:add("You need to stand on the stairs.")
-    end
+    FloorTransition.descendStairs(self)
 end
 
 function Game:ascendStairs()
-    if not self.dungeon.stairsUp then
-        self.messageSystem:add("There are no stairs up here.")
-        return
-    end
-    
-    if self.player.x == self.dungeon.stairsUp.x and self.player.y == self.dungeon.stairsUp.y then
-        -- Save current floor state
-        self.floorSystem:saveFloorEnemies(self.entityManager:getEnemies())
-        
-        if self.floorSystem:goUp() then
-            self.messageSystem:add("You ascend to floor " .. self.floorSystem:getFloorNumber() .. ".")
-            
-            -- Reset FOV for new floor
-            self.fov = FOV.new(constants.DUNGEON_WIDTH, constants.DUNGEON_HEIGHT)
-            
-            self:loadFloor()
-            
-            -- Spawn at stairs down on the previous floor
-            if self.dungeon.stairsDown then
-                self.player.x = self.dungeon.stairsDown.x
-                self.player.y = self.dungeon.stairsDown.y
-            else
-                local firstRoom = self.dungeon:getFirstRoom()
-                self.player.x = math.floor(firstRoom.x + firstRoom.w / 2)
-                self.player.y = math.floor(firstRoom.y + firstRoom.h / 2)
-            end
-            
-            self.fov:compute(self.player.x, self.player.y, settings.FOV_RADIUS, self.dungeon)
-            self.turnManager = TurnManager.new(self.player, self.entityManager, self.dungeon, self.messageSystem)
-        end
-    else
-        self.messageSystem:add("You need to stand on the stairs.")
-    end
+    FloorTransition.ascendStairs(self)
 end
 
 function Game:gainXP(amount)
