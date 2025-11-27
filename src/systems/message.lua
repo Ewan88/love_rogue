@@ -10,9 +10,10 @@ function Message.new(maxMessages)
 end
 
 function Message:add(msg)
-    table.insert(self.messages, 1, msg)
+    local timestamp = os.date("%H:%M:%S")
+    table.insert(self.messages, {text = msg, time = timestamp})
     if #self.messages > self.maxMessages then
-        table.remove(self.messages)
+        table.remove(self.messages, 1)  -- Remove oldest from beginning
     end
 end
 

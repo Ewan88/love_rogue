@@ -81,50 +81,90 @@ function Renderer.drawEntity(entity, fov)
 end
 
 function Renderer.drawUI(player, enemyCount, gameOver, victory, messages, xpSystem, floorNumber)
+    -- Top bar - centered and horizontal
+    local topY = 5
+    local centerX = (constants.DUNGEON_WIDTH * constants.TILE_SIZE) / 2
+    
+    -- HP
+    local hpText = "HP: " .. player.hp .. "/" .. player.maxHp
+    local hpWidth = love.graphics.getFont():getWidth(hpText)
+    
+    -- Flash yellow when HP is below 10%
+    local hpPercent = player.hp / player.maxHp
+    if hpPercent <= 0.2 then
+        -- Flash effect using sine wave
+        local flash = (math.sin(love.timer.getTime() * 8) + 1) / 2
+        love.graphics.setColor(1, 1 * flash, 0)
+    else
+        love.graphics.setColor(0.8, 0.2, 0.2)
+    end
+    
+    -- Floor
+    local floorText = "Floor " .. floorNumber
+    local floorWidth = love.graphics.getFont():getWidth(floorText)
+    
+    -- Level
+    local levelText = "Level " .. xpSystem:getLevel()
+    local levelWidth = love.graphics.getFont():getWidth(levelText)
+    
+    -- Calculate total width and spacing
+    local totalWidth = hpWidth + floorWidth + levelWidth + 60  -- 60 for spacing
+    local startX = centerX - (totalWidth / 2)
+    
+    -- Draw HP
+    -- Color already set above based on HP percentage
+    love.graphics.print(hpText, startX, topY)
+    
+    -- Draw Floor
+    love.graphics.setColor(0.6, 0.6, 1)
+    love.graphics.print(floorText, startX + hpWidth + 30, topY)
+    
+    -- Draw Level
+    love.graphics.setColor(0.2, 0.8, 0.2)
+    love.graphics.print(levelText, startX + hpWidth + floorWidth + 60, topY)
+    
+    -- XP progress bar below stats
+    local barWidth = 200
+    local barHeight = 8
+    local barX = centerX - (barWidth / 2)
+    local barY = topY + 18
+    
+    love.graphics.setColor(0.2, 0.2, 0.2)
+    love.graphics.rectangle("fill", barX, barY, barWidth, barHeight)
+    
+    love.graphics.setColor(0.2, 0.8, 0.2)
+    love.graphics.rectangle("fill", barX, barY, barWidth * xpSystem:getProgress(), barHeight)
+    
+    love.graphics.setColor(0.4, 0.4, 0.4)
+    love.graphics.setLineWidth(1)
+    love.graphics.rectangle("line", barX, barY, barWidth, barHeight)
+    
+    -- XP text centered below bar
+    love.graphics.setColor(0.7, 0.7, 0.7)
+    local xpText = xpSystem:getXP() .. " / " .. xpSystem:getXPToNext() .. " XP"
+    local xpTextWidth = love.graphics.getFont():getWidth(xpText)
+    love.graphics.print(xpText, centerX - (xpTextWidth / 2), barY + 10)
+    
+    -- Bottom messages - left aligned
     local uiY = constants.DUNGEON_HEIGHT * constants.TILE_SIZE + 10
     
-    -- Stats
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.print("HP: " .. player.hp .. "/" .. player.maxHp, 10, uiY)
-    love.graphics.print("Floor: " .. floorNumber, 150, uiY)
-    love.graphics.print("Enemies: " .. enemyCount, 250, uiY)
-    
-    -- XP bar
-    if xpSystem then
-        local xpText = "Lvl " .. xpSystem:getLevel() .. " - XP: " .. xpSystem:getXP() .. "/" .. xpSystem:getXPToNext()
-        love.graphics.print(xpText, 350, uiY)
-        
-        -- XP progress bar
-        local barX = 350
-        local barY = uiY + 15
-        local barWidth = 150
-        local barHeight = 8
-        
-        love.graphics.setColor(0.3, 0.3, 0.3)
-        love.graphics.rectangle("fill", barX, barY, barWidth, barHeight)
-        
-        love.graphics.setColor(0.2, 0.8, 0.2)
-        love.graphics.rectangle("fill", barX, barY, barWidth * xpSystem:getProgress(), barHeight)
-        
-        love.graphics.setColor(0.6, 0.6, 0.6)
-        love.graphics.rectangle("line", barX, barY, barWidth, barHeight)
-    end
-    
-    love.graphics.setColor(1, 1, 1)
-    
-    -- Game state
+    -- Game state messages
     if gameOver then
         love.graphics.setColor(1, 0, 0)
-        love.graphics.print("GAME OVER", 300, uiY)
+        love.graphics.print("GAME OVER - Press R to restart", 10, uiY)
     elseif victory then
         love.graphics.setColor(0, 1, 0)
-        love.graphics.print("VICTORY!", 300, uiY)
+        love.graphics.print("VICTORY!", 10, uiY)
     end
     
-    -- Messages
+    -- Messages (oldest at top, newest at bottom)
     love.graphics.setColor(0.8, 0.8, 0.8)
+    local messageStartY = (gameOver or victory) and (uiY + 20) or uiY
     for i, msg in ipairs(messages) do
-        love.graphics.print(msg, 10, uiY + 20 + (i - 1) * 15)
+        love.graphics.setColor(0.5, 0.5, 0.5)
+        love.graphics.print("[" .. msg.time .. "]", 10, messageStartY + (i - 1) * 15)
+        love.graphics.setColor(0.8, 0.8, 0.8)
+        love.graphics.print(msg.text, 80, messageStartY + (i - 1) * 15)
     end
 end
 
