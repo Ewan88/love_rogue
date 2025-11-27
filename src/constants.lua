@@ -2,11 +2,15 @@
 local constants = {}
 
 -- Dungeon settings
-constants.DUNGEON_WIDTH = 40
-constants.DUNGEON_HEIGHT = 25
+constants.DUNGEON_WIDTH = 80
+constants.DUNGEON_HEIGHT = 50
 constants.TILE_SIZE = 16
 constants.NUM_ROOMS = 8
 constants.NUM_ENEMIES = 15
+
+-- Viewport settings (visible area on screen)
+constants.VIEWPORT_WIDTH = 40
+constants.VIEWPORT_HEIGHT = 25
 
 -- Tile types
 constants.TILE_WALL = 0

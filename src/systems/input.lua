@@ -12,8 +12,11 @@ function Input.new()
     return self
 end
 
-function Input:startTargeting()
+function Input:startTargeting(playerX, playerY)
     self.mode = "targeting"
+    -- Snap cursor adjacent to player
+    self.mouseX = playerX + 1
+    self.mouseY = playerY
 end
 
 function Input:cancelTargeting()
@@ -26,13 +29,18 @@ function Input:isTargeting()
     return self.mode == "targeting"
 end
 
-function Input:updateMouse(mouseX, mouseY, tileSize, offsetX, offsetY, scaleX, scaleY)
-    -- Convert screen coordinates to tile coordinates
+function Input:updateMouse(mouseX, mouseY, tileSize, offsetX, offsetY, scaleX, scaleY, camera)
+    -- Convert screen coordinates to world tile coordinates
     local worldX = (mouseX - offsetX) / scaleX
     local worldY = (mouseY - offsetY) / scaleY
     
-    self.mouseX = math.floor(worldX / tileSize) + 1
-    self.mouseY = math.floor(worldY / tileSize) + 1
+    local screenTileX = math.floor(worldX / tileSize) + 1
+    local screenTileY = math.floor(worldY / tileSize) + 1
+    
+    -- Convert to world coordinates using camera
+    local camX, camY = camera:getOffset()
+    self.mouseX = screenTileX + camX
+    self.mouseY = screenTileY + camY
 end
 
 function Input:getHoverTile()

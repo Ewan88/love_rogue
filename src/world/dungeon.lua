@@ -29,8 +29,9 @@ function Dungeon:generate()
     for i = 1, constants.NUM_ROOMS do
         local w = math.random(4, 10)
         local h = math.random(4, 8)
-        local x = math.random(1, constants.DUNGEON_WIDTH - w - 1)
-        local y = math.random(1, constants.DUNGEON_HEIGHT - h - 1)
+        -- Constrain rooms to be at least 2 tiles away from edges to ensure wall border
+        local x = math.random(3, constants.DUNGEON_WIDTH - w - 3)
+        local y = math.random(3, constants.DUNGEON_HEIGHT - h - 3)
         
         local newRoom = {x = x, y = y, w = w, h = h}
         local overlaps = false
@@ -76,7 +77,8 @@ end
 function Dungeon:createRoom(room)
     for y = room.y, room.y + room.h do
         for x = room.x, room.x + room.w do
-            if y >= 1 and y <= constants.DUNGEON_HEIGHT and x >= 1 and x <= constants.DUNGEON_WIDTH then
+            -- Keep rooms at least 1 tile away from edges
+            if y >= 2 and y <= constants.DUNGEON_HEIGHT - 1 and x >= 2 and x <= constants.DUNGEON_WIDTH - 1 then
                 self.tiles[y][x] = constants.TILE_FLOOR
             end
         end
@@ -85,7 +87,8 @@ end
 
 function Dungeon:createHorizontalTunnel(x1, x2, y)
     for x = math.min(x1, x2), math.max(x1, x2) do
-        if y >= 1 and y <= constants.DUNGEON_HEIGHT and x >= 1 and x <= constants.DUNGEON_WIDTH then
+        -- Keep tunnels at least 1 tile away from edges
+        if y >= 2 and y <= constants.DUNGEON_HEIGHT - 1 and x >= 2 and x <= constants.DUNGEON_WIDTH - 1 then
             self.tiles[y][x] = constants.TILE_FLOOR
         end
     end
@@ -93,7 +96,8 @@ end
 
 function Dungeon:createVerticalTunnel(y1, y2, x)
     for y = math.min(y1, y2), math.max(y1, y2) do
-        if y >= 1 and y <= constants.DUNGEON_HEIGHT and x >= 1 and x <= constants.DUNGEON_WIDTH then
+        -- Keep tunnels at least 1 tile away from edges
+        if y >= 2 and y <= constants.DUNGEON_HEIGHT - 1 and x >= 2 and x <= constants.DUNGEON_WIDTH - 1 then
             self.tiles[y][x] = constants.TILE_FLOOR
         end
     end

@@ -6,6 +6,7 @@ local Dungeon = require("src.world.dungeon")
 local Message = require("src.systems.message")
 local FOV = require("src.systems.fov")
 local Input = require("src.systems.input")
+local Camera = require("src.systems.camera")
 local XPSystem = require("src.systems.xp_system")
 local FloorSystem = require("src.systems.floor_system")
 local EntityManager = require("src.managers.entity_manager")
@@ -23,6 +24,7 @@ function Game.new()
     self.entityManager = EntityManager.new()
     self.messageSystem = Message.new(5)
     self.fov = nil
+    self.camera = Camera.new()
     self.input = Input.new()
     self.xpSystem = nil
     self.floorSystem = FloorSystem.new()
@@ -73,6 +75,9 @@ function Game:reset()
     
     -- Compute initial FOV (must be last, after player position is set)
     self.fov:compute(self.player.x, self.player.y, settings.FOV_RADIUS, self.dungeon)
+    
+    -- Center camera on player
+    self.camera:centerOnPlayer(self.player.x, self.player.y)
 end
 
 function Game:loadFloor()
@@ -143,7 +148,7 @@ function Game:handleInput(key)
     
     -- Enter targeting mode for diagonal movement
     if key == "t" or key == "m" then
-        self.input:startTargeting()
+        self.input:startTargeting(self.player.x, self.player.y)
         self.messageSystem:add("Click a cell to move/attack.")
         return
     end
